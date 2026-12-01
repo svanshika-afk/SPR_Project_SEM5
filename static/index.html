@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voice-PIN System // Swiss Acoustic Lab</title>
+  <title>VoiceGate</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     @keyframes swiss-shake {
@@ -21,8 +21,7 @@
     <!-- Header -->
     <div class="flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-[#111111] pb-3">
       <div>
-        <div class="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">MAI522-5 // Speech Processing &amp; Recognition</div>
-        <h1 class="text-2xl font-black tracking-tight uppercase mt-0.5">Voice-PIN System</h1>
+        <h1 class="text-2xl font-black tracking-tight uppercase">VoiceGate</h1>
       </div>
       <div class="flex gap-4 text-xs font-bold uppercase tracking-wider">
         <button class="tab-btn underline decoration-2 underline-offset-4 text-[#111111]" onclick="switchTab('unlock')">01. Unlock</button>
@@ -127,7 +126,7 @@
           </label>
           <label class="flex items-center gap-1.5">
             <span class="text-neutral-500 uppercase font-bold">Owner:</span>
-            <select id="unlock-owner-select" onchange="clearAndLock()" class="border border-[#111111] bg-white px-2 py-1 font-bold"></select>
+            <select id="unlock-owner-select" onchange="onOwnerChange()" class="border border-[#111111] bg-white px-2 py-1 font-bold"></select>
           </label>
         </div>
       </div>
@@ -760,6 +759,13 @@ function backspacePin() {
     renderPinDisplay();
     setBanner("locked", "LOCKED // AWAITING PIN", "SPEAK DIGITS 0–9");
   }
+}
+
+function onOwnerChange() {
+  if (document.getElementById("unlock-owner-select").value) {
+    document.getElementById("verify-speaker").checked = true;
+  }
+  clearAndLock();
 }
 
 function clearAndLock() {
