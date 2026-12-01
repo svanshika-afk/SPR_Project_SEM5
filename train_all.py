@@ -8,7 +8,7 @@ import gmm
 import gmm_from_sklearn
 import hmm
 import hmm_from_hmmlearn
-from speaker_id import train_speaker_verifier
+from speaker_id import collect_speaker_features, train_speaker_verifier
 from utils import get_mfcc_sequences, get_test_files, mfcc, save_models
 
 
@@ -99,8 +99,22 @@ def train_all_models(train_dir=None, test_dir=None, cmvn=False, owner=None):
     save_models(thresholds, "./models/score_thresholds.joblib")
     save_models({"cmvn": cmvn}, "./models/train_config.joblib")
 
+    # Pre-train a GMM-UBM verifier for every enrolled speaker so Tab 1 can switch owners instantly
+    enrolled_speakers = sorted(collect_speaker_features("./my_records", cmvn=True).keys())
+    speaker_verifiers = {}
+    for spk in enrolled_speakers:
+        v = train_speaker_verifier(spk, cmvn=True)
+        if v is not None:
+            speaker_verifiers[spk] = v
+    if speaker_verifiers:
+        save_models(speaker_verifiers, "./models/speaker_verifiers.joblib")
+
     speaker_trained = None
-    if owner:
+    if owner and owner in speaker_verifiers:
+        save_models(speaker_verifiers[owner], "./models/speaker_verifier.joblib")
+        speaker_trained = owner
+        print(f"[Speaker Verification] Trained GMM-UBM for owner '{owner}' (threshold={speaker_verifiers[owner]['threshold']:.3f})")
+    elif owner:
         verifier = train_speaker_verifier(owner, cmvn=True)
         if verifier is not None:
             save_models(verifier, "./models/speaker_verifier.joblib")

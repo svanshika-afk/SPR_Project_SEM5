@@ -3,189 +3,227 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPR Voice-PIN Security Demo</title>
+  <title>Voice-PIN System // Swiss Acoustic Lab</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
-    :root {
-      --bg: #0f172a; --card: #1e293b; --border: #334155;
-      --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6;
-      --green: #10b981; --red: #ef4444; --amber: #f59e0b;
+    @keyframes swiss-shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
     }
-    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 28px 16px; }
-    .container { width: 100%; max-width: 680px; }
-    h1 { margin: 0 0 4px; font-size: 1.55rem; }
-    .subtitle { color: var(--muted); margin: 0 0 18px; font-size: 0.92rem; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-    .tab-btn {
-      flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
-      background: var(--card); color: var(--muted); font-weight: 600; cursor: pointer;
-    }
-    .tab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
-    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-    .panel.active { display: block; }
-    .banner {
-      text-align: center; padding: 12px; border-radius: 8px; font-weight: 700; font-size: 1.05rem;
-      margin-bottom: 16px; letter-spacing: 0.5px;
-    }
-    .banner.locked { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .banner.unlocked { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
-    .banner.warn { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.4); }
-    .pin-box {
-      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
-      text-align: center; padding: 18px; font-family: Consolas, monospace;
-      font-size: 2.2rem; letter-spacing: 14px; color: #60a5fa; margin-bottom: 14px;
-    }
-    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-    button {
-      border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer;
-      background: #334155; color: var(--text); font-size: 0.92rem;
-    }
-    button.primary { background: var(--accent); color: white; }
-    button.danger { background: var(--red); color: white; }
-    button.success { background: var(--green); color: #052e16; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    input, select {
-      background: #0f172a; border: 1px solid var(--border); color: var(--text);
-      padding: 8px 10px; border-radius: 6px; font-size: 0.92rem;
-    }
-    .meter-wrap { background: #0f172a; border-radius: 6px; height: 12px; overflow: hidden; margin: 6px 0 12px; border: 1px solid var(--border); }
-    .meter-bar { height: 100%; width: 0%; background: var(--green); transition: width 40ms linear; }
-    .log {
-      background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 12px; font-size: 0.88rem; color: #cbd5e1; min-height: 44px;
-    }
-    .digit-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
-    .digit-tile {
-      background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 6px; text-align: center; cursor: pointer;
-    }
-    .digit-tile.selected { border-color: var(--accent); background: rgba(59, 130, 246, 0.15); }
-    .digit-tile .num { font-size: 1.25rem; font-weight: 700; display: block; }
-    .digit-tile .cnt { font-size: 0.78rem; color: var(--muted); }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); }
+    .shake-alert { animation: swiss-shake 0.35s ease-in-out; }
+    .pin-cell { font-variant-numeric: tabular-nums; }
   </style>
 </head>
-<body>
-<div class="container">
-  <h1>Voice-PIN Security Demo</h1>
-  <p class="subtitle">Spoken-digit recognition (DTW / GMM / HMM) + GMM-UBM speaker verification</p>
+<body class="bg-[#F6F5F1] text-[#111111] antialiased min-h-screen p-3 sm:p-5">
+  <div class="max-w-2xl mx-auto bg-white border-2 border-[#111111] p-5 sm:p-6 space-y-4">
 
-  <div class="row" style="margin-bottom:12px">
-    <label>Microphone: <select id="mic-select" style="max-width:340px"><option value="">Default Microphone</option></select></label>
-  </div>
+    <!-- Header -->
+    <div class="flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-[#111111] pb-3">
+      <div>
+        <div class="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">MAI522-5 // Speech Processing &amp; Recognition</div>
+        <h1 class="text-2xl font-black tracking-tight uppercase mt-0.5">Voice-PIN System</h1>
+      </div>
+      <div class="flex gap-4 text-xs font-bold uppercase tracking-wider">
+        <button class="tab-btn underline decoration-2 underline-offset-4 text-[#111111]" onclick="switchTab('unlock')">01. Unlock</button>
+        <button class="tab-btn text-neutral-400 hover:text-[#111111]" onclick="switchTab('enroll')">02. Enroll</button>
+        <button class="tab-btn text-neutral-400 hover:text-[#111111]" onclick="switchTab('train')">03. Train</button>
+      </div>
+    </div>
 
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('unlock')">1. Unlock Demo</button>
-    <button class="tab-btn" onclick="switchTab('enroll')">2. Record Voice</button>
-    <button class="tab-btn" onclick="switchTab('train')">3. Train Models</button>
-  </div>
-
-  <!-- UNLOCK TAB -->
-  <div id="tab-unlock" class="panel active">
-    <div id="status-banner" class="banner locked">LOCKED</div>
-    <div id="pin-display" class="pin-box">_ _ _ _</div>
-
-    <div class="row">
-      <label>Mode:
-        <select id="capture-mode" onchange="onCaptureModeChange()">
-          <option value="ptt" selected>Push-to-Talk (Hold Space / Button)</option>
-          <option value="vad">Auto-Listen (VAD)</option>
-        </select>
+    <!-- Microphone Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono border-b border-neutral-300 pb-3">
+      <label class="flex items-center gap-2 font-bold uppercase">
+        <span>Mic Input</span>
+        <select id="mic-select" class="border border-[#111111] bg-white px-2 py-1 text-xs max-w-[260px]"><option value="">Default Microphone</option></select>
       </label>
-      <button id="listen-btn" class="primary" style="flex:1"
-        onmousedown="onPttDown(event)" onmouseup="onPttUp(event)" onmouseleave="onPttUp(event)"
-        ontouchstart="onPttDown(event)" ontouchend="onPttUp(event)"
-        onclick="onListenBtnClick(event)">Hold to Speak Digit (or Spacebar)</button>
-      <button onclick="backspacePin()">Backspace</button>
-      <button onclick="clearAndLock()">Clear / Lock</button>
+      <span class="text-neutral-500">22.05 kHz // 39-MFCC // CMVN</span>
     </div>
 
-    <div style="font-size:0.82rem; color:var(--muted)">Mic Level</div>
-    <div class="meter-wrap"><div id="unlock-meter" class="meter-bar"></div></div>
-    <div id="unlock-log" class="log">Hold the blue button (or Spacebar), speak one digit, and release.</div>
+    <!-- TAB 1: UNLOCK -->
+    <div id="tab-unlock" class="panel space-y-3.5">
 
-    <hr style="border:0; border-top:1px solid var(--border); margin:16px 0" />
-    <div class="row">
-      <label>Model: <select id="model-select"></select></label>
-      <label>Environment:
-        <select id="sensitivity-select">
-          <option value="8" selected>Normal Room (+8 dB)</option>
-          <option value="12">Noisy Room (+12 dB)</option>
-          <option value="6">Quiet / Soft Voice (+6 dB)</option>
-        </select>
-      </label>
-      <label>Target PIN: <input id="target-pin-input" value="1234" maxlength="8" style="width:80px" /></label>
-      <button onclick="setTargetPin()">Set PIN</button>
+      <!-- Status Stamp Banner -->
+      <div id="status-banner" class="border-2 border-[#111111] p-3 flex flex-wrap items-center justify-between gap-2 bg-[#FEF2F2] text-[#D92D20]">
+        <div class="flex items-center gap-2.5">
+          <span id="status-dot" class="w-3 h-3 bg-[#D92D20] inline-block"></span>
+          <span id="status-title" class="font-mono text-sm font-black uppercase tracking-wider">LOCKED // AWAITING PIN</span>
+        </div>
+        <span id="status-sub" class="font-mono text-xs uppercase font-semibold">SPEAK DIGITS 0–9</span>
+      </div>
+
+      <!-- 4-Cell Swiss PIN Grid -->
+      <div id="pin-display" class="grid grid-cols-4 border-2 border-[#111111] divide-x-2 divide-[#111111] bg-white">
+        <div class="pin-cell h-16 flex items-center justify-center font-mono text-3xl font-black">_</div>
+        <div class="pin-cell h-16 flex items-center justify-center font-mono text-3xl font-black">_</div>
+        <div class="pin-cell h-16 flex items-center justify-center font-mono text-3xl font-black">_</div>
+        <div class="pin-cell h-16 flex items-center justify-center font-mono text-3xl font-black">_</div>
+      </div>
+
+      <!-- Capture Controls -->
+      <div class="flex flex-wrap gap-2">
+        <button id="listen-btn"
+          class="flex-1 min-w-[200px] py-3 px-4 bg-[#111111] text-white font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 cursor-pointer"
+          onmousedown="onPttDown(event)"
+          ontouchstart="onPttDown(event)" ontouchend="onPttUp(event)"
+          onclick="onListenBtnClick(event)">Hold Spacebar / Press to Speak</button>
+        <button onclick="backspacePin()" class="px-4 py-3 border-2 border-[#111111] bg-white text-xs font-mono font-bold uppercase hover:bg-neutral-100 cursor-pointer">Back</button>
+        <button onclick="clearAndLock()" class="px-4 py-3 border-2 border-[#111111] bg-white text-xs font-mono font-bold uppercase hover:bg-neutral-100 cursor-pointer">Reset</button>
+      </div>
+
+      <!-- Input Level Meter + Telemetry Log -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between font-mono text-[11px] uppercase text-neutral-500">
+          <span>Acoustic Input Level</span>
+          <span>VAD / PTT</span>
+        </div>
+        <div class="h-2.5 border border-[#111111] bg-neutral-100 overflow-hidden">
+          <div id="unlock-meter" class="h-full w-0 bg-[#111111] transition-[width] duration-75"></div>
+        </div>
+        <div id="unlock-log" class="border border-[#111111] bg-[#FAF9F6] px-3 py-2.5 font-mono text-xs text-neutral-800">
+          Hold the red button (or Spacebar), speak one digit, and release.
+        </div>
+      </div>
+
+      <!-- Configuration Grid (All original dropdowns preserved) -->
+      <div class="border-t-2 border-[#111111] pt-4 space-y-3 text-xs font-mono">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="text-neutral-500 uppercase font-bold">Capture Mode</span>
+            <select id="capture-mode" onchange="onCaptureModeChange()" class="border border-[#111111] bg-white px-2.5 py-1.5">
+              <option value="ptt" selected>Push-to-Talk (Hold Space / Button)</option>
+              <option value="vad">Auto-Listen (VAD)</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-neutral-500 uppercase font-bold">Classifier Model</span>
+            <select id="model-select" class="border border-[#111111] bg-white px-2.5 py-1.5"></select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-neutral-500 uppercase font-bold">Environment (VAD)</span>
+            <select id="sensitivity-select" class="border border-[#111111] bg-white px-2.5 py-1.5">
+              <option value="8" selected>Normal Room (+8 dB)</option>
+              <option value="12">Noisy Room (+12 dB)</option>
+              <option value="6">Quiet / Soft Voice (+6 dB)</option>
+            </select>
+          </label>
+          <div class="flex flex-col gap-1">
+            <span class="text-neutral-500 uppercase font-bold">Target PIN</span>
+            <div class="flex gap-1.5">
+              <input id="target-pin-input" value="1234" maxlength="8" class="border border-[#111111] bg-white px-2.5 py-1.5 w-24 font-mono font-bold" />
+              <button onclick="setTargetPin()" class="border border-[#111111] bg-[#111111] text-white px-3 py-1.5 font-bold uppercase cursor-pointer">Set</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-neutral-300">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="reject-unclear" checked class="accent-[#111111]" />
+            <span>Reject unclear / non-digits</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="verify-speaker" class="accent-[#111111]" />
+            <span class="font-bold">Require owner voice (GMM-UBM 2FA)</span>
+          </label>
+          <label class="flex items-center gap-1.5">
+            <span class="text-neutral-500 uppercase font-bold">Owner:</span>
+            <select id="unlock-owner-select" onchange="clearAndLock()" class="border border-[#111111] bg-white px-2 py-1 font-bold"></select>
+          </label>
+        </div>
+      </div>
     </div>
-    <div class="row">
-      <label><input type="checkbox" id="reject-unclear" checked /> Reject unclear / non-digits</label>
-      <label><input type="checkbox" id="verify-speaker" /> Require owner voice (GMM-UBM 2FA)</label>
-      <span id="owner-badge" style="font-size:0.82rem; color:var(--muted)"></span>
+
+    <!-- TAB 2: ENROLL -->
+    <div id="tab-enroll" class="panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+        <label class="flex items-center gap-2 font-bold">
+          <span>SPEAKER NAME:</span>
+          <input id="speaker-name" value="owner" class="border border-[#111111] px-2.5 py-1.5 w-36 bg-white" />
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox" id="auto-advance" checked class="accent-[#111111]" />
+          <span>Auto-advance 0 &rarr; 9</span>
+        </label>
+        <button onclick="clearSpeaker()" class="border border-[#D92D20] text-[#D92D20] px-3 py-1.5 font-bold uppercase cursor-pointer hover:bg-red-50">Reset Clips</button>
+      </div>
+
+      <div class="grid grid-cols-5 gap-2" id="digit-grid"></div>
+
+      <button id="enroll-btn" onclick="toggleEnrollRecording()" class="w-full py-3.5 bg-[#111111] text-white font-mono text-xs font-bold uppercase tracking-widest cursor-pointer">
+        Record Digit (Auto-Save)
+      </button>
+
+      <div class="h-2.5 border border-[#111111] bg-neutral-100 overflow-hidden">
+        <div id="enroll-meter" class="h-full w-0 bg-[#111111] transition-[width] duration-75"></div>
+      </div>
+      <div id="enroll-log" class="border border-[#111111] bg-[#FAF9F6] px-3 py-2.5 font-mono text-xs">
+        Select a digit (or use Auto-advance), click Record, speak clearly, and it saves automatically.
+      </div>
     </div>
+
+    <!-- TAB 3: TRAIN -->
+    <div id="tab-train" class="panel hidden space-y-4">
+      <div class="flex flex-wrap items-center gap-4 text-xs font-mono">
+        <label class="flex items-center gap-2">
+          <span class="font-bold uppercase">Default 2FA Owner:</span>
+          <select id="owner-select" class="border border-[#111111] bg-white px-2.5 py-1.5"><option value="">None (digit recognition only)</option></select>
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox" id="train-cmvn" checked class="accent-[#111111]" />
+          <span>Use CMVN (recommended for multi-speaker)</span>
+        </label>
+      </div>
+      <button id="train-btn" onclick="trainModels()" class="px-5 py-3 bg-[#15803D] text-white font-mono text-xs font-bold uppercase tracking-widest cursor-pointer">
+        Train All Models Now
+      </button>
+      <div id="train-log" class="border border-[#111111] bg-[#FAF9F6] px-3 py-2.5 font-mono text-xs">
+        Click "Train All Models Now" after recording voice clips.
+      </div>
+      <table id="metrics-table" class="hidden w-full border-collapse border border-[#111111] text-xs font-mono">
+        <thead>
+          <tr class="bg-neutral-100 border-b-2 border-[#111111]">
+            <th class="p-2 text-left">Model</th>
+            <th class="p-2 text-left">Test Accuracy</th>
+            <th class="p-2 text-left">Correct / Total</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
   </div>
-
-  <!-- ENROLL TAB -->
-  <div id="tab-enroll" class="panel">
-    <div class="row">
-      <label>Your Name: <input id="speaker-name" value="owner" style="width:140px" /></label>
-      <label><input type="checkbox" id="auto-advance" checked /> Auto-advance 0 → 9</label>
-      <button class="danger" onclick="clearSpeaker()">Reset Speaker Clips</button>
-    </div>
-
-    <div class="digit-grid" id="digit-grid"></div>
-
-    <div class="row">
-      <button id="enroll-btn" class="primary" style="flex:1" onclick="toggleEnrollRecording()">Record Digit (Auto-Save)</button>
-    </div>
-    <div style="font-size:0.82rem; color:var(--muted)">Mic Level</div>
-    <div class="meter-wrap"><div id="enroll-meter" class="meter-bar"></div></div>
-    <div id="enroll-log" class="log">Select a digit (or use Auto-advance), click Record, speak the digit, and it saves automatically.</div>
-  </div>
-
-  <!-- TRAIN TAB -->
-  <div id="tab-train" class="panel">
-    <div class="row">
-      <label>Owner for 2FA (GMM-UBM):
-        <select id="owner-select"><option value="">None (digit recognition only)</option></select>
-      </label>
-      <label><input type="checkbox" id="train-cmvn" /> Use CMVN (for multi-mic)</label>
-    </div>
-    <div class="row">
-      <button id="train-btn" class="success" onclick="trainModels()">Train All Models Now</button>
-    </div>
-    <div id="train-log" class="log">Click "Train All Models Now" after recording your voice clips.</div>
-    <table id="metrics-table" style="display:none">
-      <thead><tr><th>Model</th><th>Test Accuracy</th><th>Correct / Total</th></tr></thead>
-      <tbody></tbody>
-    </table>
-  </div>
-</div>
 
 <script>
 let audioCtx = null, micStream = null, workletNode = null;
-let mode = null; // "unlock" | "enroll"
+let mode = null;
 let vadState = null;
 
 let targetPin = "1234";
 let enteredPin = "";
 let speakerLlrs = [];
+let digitDetails = [];
 let lastSpkThreshold = 0.0;
 let selectedDigit = 0;
 let enrolledData = {};
 let pttRecording = false;
+let pttStarting = false;
+let pttReleaseTimer = null;
 let pttChunks = [];
 let pttLen = 0;
 
 function switchTab(name) {
   if (mode !== null) stopMic();
+  const ids = ["unlock", "enroll", "train"];
   document.querySelectorAll(".tab-btn").forEach((b, i) => {
-    const ids = ["unlock", "enroll", "train"];
-    b.classList.toggle("active", ids[i] === name);
+    if (ids[i] === name) {
+      b.className = "tab-btn underline decoration-2 underline-offset-4 text-[#111111]";
+    } else {
+      b.className = "tab-btn text-neutral-400 hover:text-[#111111]";
+    }
   });
-  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-  document.getElementById("tab-" + name).classList.add("active");
+  ids.forEach(id => {
+    document.getElementById("tab-" + id).classList.toggle("hidden", id !== name);
+  });
   refreshStatus();
 }
 
@@ -204,15 +242,28 @@ async function refreshStatus() {
   });
   if (prev && data.models.includes(prev)) sel.value = prev;
 
-  const ownerBadge = document.getElementById("owner-badge");
+  const unlockOwnerSel = document.getElementById("unlock-owner-select");
+  const prevUnlockOwner = unlockOwnerSel.value;
   const verifyChk = document.getElementById("verify-speaker");
-  if (data.speaker_owner) {
-    ownerBadge.textContent = `(Enrolled owner: ${data.speaker_owner})`;
+  const owners = data.speaker_owners || (data.speaker_owner ? [data.speaker_owner] : []);
+  unlockOwnerSel.innerHTML = "";
+  if (owners.length) {
+    owners.forEach(spk => {
+      const opt = document.createElement("option");
+      opt.value = spk; opt.textContent = spk;
+      unlockOwnerSel.appendChild(opt);
+    });
+    if (prevUnlockOwner && owners.includes(prevUnlockOwner)) unlockOwnerSel.value = prevUnlockOwner;
+    else if (data.speaker_owner && owners.includes(data.speaker_owner)) unlockOwnerSel.value = data.speaker_owner;
     verifyChk.disabled = false;
+    unlockOwnerSel.disabled = false;
   } else {
-    ownerBadge.textContent = "(No owner trained yet)";
+    const opt = document.createElement("option");
+    opt.value = ""; opt.textContent = "None (train first)";
+    unlockOwnerSel.appendChild(opt);
     verifyChk.checked = false;
     verifyChk.disabled = true;
+    unlockOwnerSel.disabled = true;
   }
 
   const ownerSel = document.getElementById("owner-select");
@@ -236,9 +287,12 @@ function renderDigitGrid() {
   grid.innerHTML = "";
   for (let d = 0; d < 10; d++) {
     const tile = document.createElement("div");
-    tile.className = "digit-tile" + (d === selectedDigit ? " selected" : "");
+    const isSel = d === selectedDigit;
+    tile.className = isSel
+      ? "border-2 border-[#D92D20] bg-[#FEF2F2] p-2.5 text-center cursor-pointer font-mono"
+      : "border border-[#111111] bg-white p-2.5 text-center cursor-pointer font-mono hover:bg-neutral-50";
     tile.onclick = () => { selectedDigit = d; renderDigitGrid(); };
-    tile.innerHTML = `<span class="num">${d}</span><span class="cnt">${counts[String(d)] || 0} clips</span>`;
+    tile.innerHTML = `<span class="text-xl font-black block">${d}</span><span class="text-[11px] text-neutral-500">${counts[String(d)] || 0} clips</span>`;
     grid.appendChild(tile);
   }
 }
@@ -290,11 +344,7 @@ async function populateMics() {
 async function startMic(targetMode, meterId, logId) {
   try {
     const micId = document.getElementById("mic-select").value;
-    const audioConstraints = {
-      echoCancellation: false,
-      noiseSuppression: false,
-      autoGainControl: true
-    };
+    const audioConstraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
     if (micId) audioConstraints.deviceId = { exact: micId };
 
     micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
@@ -337,10 +387,7 @@ async function startMic(targetMode, meterId, logId) {
       document.getElementById(meterId).style.width = pct + "%";
 
       if (targetMode === "ptt") {
-        if (pttRecording) {
-          pttChunks.push(chunk);
-          pttLen += chunk.length;
-        }
+        if (pttRecording) { pttChunks.push(chunk); pttLen += chunk.length; }
         return;
       }
 
@@ -370,15 +417,10 @@ async function startMic(targetMode, meterId, logId) {
       const holdDb = vadState.noiseDb + Math.max(3.0, vadState.marginDb * 0.5);
 
       if (!vadState.inSpeech) {
-        // Slowly adapt noise floor during silence so AGC drift never locks out normal speech
-        if (db < onsetDb) {
-          vadState.noiseDb = 0.96 * vadState.noiseDb + 0.04 * Math.min(-22.0, db);
-        }
+        if (db < onsetDb) vadState.noiseDb = 0.96 * vadState.noiseDb + 0.04 * Math.min(-22.0, db);
         vadState.preRoll.push(chunk);
         let preLen = vadState.preRoll.reduce((a, b) => a + b.length, 0);
-        while (preLen > preRollMax && vadState.preRoll.length > 1) {
-          preLen -= vadState.preRoll.shift().length;
-        }
+        while (preLen > preRollMax && vadState.preRoll.length > 1) preLen -= vadState.preRoll.shift().length;
         if (db > onsetDb) {
           vadState.activeSamples += chunk.length;
           if (vadState.activeSamples >= minSpeechSamples) {
@@ -434,71 +476,75 @@ function onCaptureModeChange() {
   if (mode !== null) stopMic();
   const isPtt = document.getElementById("capture-mode").value === "ptt";
   const btn = document.getElementById("listen-btn");
-  btn.textContent = isPtt ? "Hold to Speak Digit (or Spacebar)" : "Start Listening";
-  btn.className = "primary";
+  btn.textContent = isPtt ? "Hold Spacebar / Press to Speak" : "Start Listening";
   document.getElementById("unlock-log").textContent = isPtt
-    ? "Hold the blue button (or Spacebar), speak one digit, and release."
+    ? "Hold the red button (or Spacebar), speak one digit, and release."
     : "Click \"Start Listening\" to calibrate room noise and speak digits 0–9.";
 }
 
 function onListenBtnClick(ev) {
-  if (document.getElementById("capture-mode").value === "vad") {
-    toggleListening();
-  }
+  if (document.getElementById("capture-mode").value === "vad") toggleListening();
 }
 
 async function onPttDown(ev) {
   if (document.getElementById("capture-mode").value !== "ptt") return;
   if (ev) ev.preventDefault();
-  if (pttRecording) return;
+  if (pttReleaseTimer) { clearTimeout(pttReleaseTimer); pttReleaseTimer = null; }
+  if (pttRecording || pttStarting) return;
   if (mode !== "ptt") {
+    pttStarting = true;
     if (mode !== null) stopMic();
+    document.getElementById("unlock-log").textContent = "Opening mic... hold and speak.";
     await startMic("ptt", "unlock-meter", "unlock-log");
+    pttStarting = false;
     if (vadState) vadState.calibrating = false;
   }
   pttChunks = [];
   pttLen = 0;
   pttRecording = true;
   const btn = document.getElementById("listen-btn");
-  btn.textContent = "Recording... Release when done";
-  btn.className = "danger";
-  document.getElementById("unlock-log").textContent = "Speak one digit now... (release to classify)";
+  btn.textContent = "RECORDING... RELEASE WHEN DONE";
+  btn.className = "flex-1 min-w-[200px] py-3 px-4 bg-[#D92D20] text-white font-mono text-xs font-bold uppercase tracking-widest cursor-pointer";
+  document.getElementById("unlock-log").textContent = "Speak one digit now... (release when finished)";
 }
 
 function onPttUp(ev) {
   if (document.getElementById("capture-mode").value !== "ptt") return;
   if (!pttRecording) return;
   if (ev) ev.preventDefault();
-  pttRecording = false;
+  if (pttReleaseTimer) return;
   const btn = document.getElementById("listen-btn");
-  btn.textContent = "Hold to Speak Digit (or Spacebar)";
-  btn.className = "primary";
-  if (pttLen > 0 && vadState) {
-    const merged = mergeChunks(pttChunks, pttLen);
-    pttChunks = [];
-    pttLen = 0;
-    document.getElementById("unlock-log").textContent = "Classifying...";
-    handleUnlockClip(merged, vadState.sr);
-  }
+  btn.textContent = "FINISHING...";
+  pttReleaseTimer = setTimeout(() => {
+    pttReleaseTimer = null;
+    pttRecording = false;
+    btn.textContent = "Hold Spacebar / Press to Speak";
+    btn.className = "flex-1 min-w-[200px] py-3 px-4 bg-[#111111] text-white font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 cursor-pointer";
+    if (pttLen > 0 && vadState) {
+      const merged = mergeChunks(pttChunks, pttLen);
+      pttChunks = [];
+      pttLen = 0;
+      document.getElementById("unlock-log").textContent = "Classifying...";
+      handleUnlockClip(merged, vadState.sr);
+    }
+  }, 220);
 }
 
+window.addEventListener("mouseup", onPttUp);
+
 document.addEventListener("keydown", (ev) => {
-  if (ev.code === "Space" && !ev.repeat && document.getElementById("tab-unlock").classList.contains("active")) {
+  if (ev.code === "Space" && !ev.repeat && !document.getElementById("tab-unlock").classList.contains("hidden")) {
     const tag = (document.activeElement && document.activeElement.tagName) || "";
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-    if (document.getElementById("capture-mode").value === "ptt") {
-      onPttDown(ev);
-    }
+    if (document.getElementById("capture-mode").value === "ptt") onPttDown(ev);
   }
 });
 
 document.addEventListener("keyup", (ev) => {
-  if (ev.code === "Space" && document.getElementById("tab-unlock").classList.contains("active")) {
+  if (ev.code === "Space" && !document.getElementById("tab-unlock").classList.contains("hidden")) {
     const tag = (document.activeElement && document.activeElement.tagName) || "";
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-    if (document.getElementById("capture-mode").value === "ptt") {
-      onPttUp(ev);
-    }
+    if (document.getElementById("capture-mode").value === "ptt") onPttUp(ev);
   }
 });
 
@@ -506,14 +552,11 @@ function stopMic() {
   pttRecording = false;
   pttChunks = [];
   pttLen = 0;
-  // If user clicks Stop & Save during enroll, save captured speech or full un-saved buffer
   if (mode === "enroll" && vadState) {
     if (vadState.inSpeech && vadState.speechLen > 0) {
-      const merged = mergeChunks(vadState.speechChunks, vadState.speechLen);
-      handleEnrollClip(merged, vadState.sr);
+      handleEnrollClip(mergeChunks(vadState.speechChunks, vadState.speechLen), vadState.sr);
     } else if (!vadState.savedInSession && vadState.rawLen > 0) {
-      const merged = mergeChunks(vadState.rawChunks, vadState.rawLen);
-      handleEnrollClip(merged, vadState.sr);
+      handleEnrollClip(mergeChunks(vadState.rawChunks, vadState.rawLen), vadState.sr);
     }
   }
   vadState = null;
@@ -522,10 +565,11 @@ function stopMic() {
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
   mode = null;
   const isPtt = document.getElementById("capture-mode").value === "ptt";
-  document.getElementById("listen-btn").textContent = isPtt ? "Hold to Speak Digit (or Spacebar)" : "Start Listening";
-  document.getElementById("listen-btn").className = "primary";
+  const btn = document.getElementById("listen-btn");
+  btn.textContent = isPtt ? "Hold Spacebar / Press to Speak" : "Start Listening";
+  btn.className = "flex-1 min-w-[200px] py-3 px-4 bg-[#111111] text-white font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 cursor-pointer";
   document.getElementById("enroll-btn").textContent = "Record Digit (Auto-Save)";
-  document.getElementById("enroll-btn").className = "primary";
+  document.getElementById("enroll-btn").className = "w-full py-3.5 bg-[#111111] text-white font-mono text-xs font-bold uppercase tracking-widest cursor-pointer";
   document.getElementById("unlock-meter").style.width = "0%";
   document.getElementById("enroll-meter").style.width = "0%";
 }
@@ -537,29 +581,48 @@ async function toggleListening() {
     return;
   }
   if (mode !== null) stopMic();
-  document.getElementById("listen-btn").textContent = "Stop Listening";
-  document.getElementById("listen-btn").className = "danger";
+  const btn = document.getElementById("listen-btn");
+  btn.textContent = "Stop Listening";
+  btn.className = "flex-1 min-w-[200px] py-3 px-4 bg-[#D92D20] text-white font-mono text-xs font-bold uppercase tracking-widest cursor-pointer";
   await startMic("unlock", "unlock-meter", "unlock-log");
 }
 
 async function toggleEnrollRecording() {
-  if (mode === "enroll") {
-    stopMic();
-    return;
-  }
+  if (mode === "enroll") { stopMic(); return; }
   if (mode !== null) stopMic();
-  document.getElementById("enroll-btn").textContent = "Stop & Save";
-  document.getElementById("enroll-btn").className = "danger";
+  const btn = document.getElementById("enroll-btn");
+  btn.textContent = "Stop & Save";
+  btn.className = "w-full py-3.5 bg-[#D92D20] text-white font-mono text-xs font-bold uppercase tracking-widest cursor-pointer";
   await startMic("enroll", "enroll-meter", "enroll-log");
 }
 
+function setBanner(state, title, sub) {
+  const banner = document.getElementById("status-banner");
+  const dot = document.getElementById("status-dot");
+  document.getElementById("status-title").textContent = title;
+  document.getElementById("status-sub").textContent = sub;
+  banner.classList.remove("shake-alert");
+  if (state === "unlocked") {
+    banner.className = "border-2 border-[#111111] p-3.5 flex flex-wrap items-center justify-between gap-2 bg-[#ECFDF5] text-[#15803D]";
+    dot.className = "w-3 h-3 bg-[#15803D] inline-block";
+  } else if (state === "wrong") {
+    banner.className = "border-2 border-[#111111] p-3.5 flex flex-wrap items-center justify-between gap-2 bg-[#FFFBEB] text-[#B45309] shake-alert";
+    dot.className = "w-3 h-3 bg-[#B45309] inline-block";
+  } else {
+    banner.className = "border-2 border-[#111111] p-3.5 flex flex-wrap items-center justify-between gap-2 bg-[#FEF2F2] text-[#D92D20]";
+    dot.className = "w-3 h-3 bg-[#D92D20] inline-block";
+  }
+}
+
 async function handleUnlockClip(samples, sr) {
+  const ownerName = document.getElementById("unlock-owner-select").value || "Owner";
   const blob = encodeWav(samples, sr);
   const fd = new FormData();
   fd.append("file", blob, "clip.wav");
   fd.append("model", document.getElementById("model-select").value);
   fd.append("reject_unclear", document.getElementById("reject-unclear").checked);
   fd.append("verify_spk", document.getElementById("verify-speaker").checked);
+  fd.append("owner", ownerName);
 
   const res = await fetch("/api/predict", { method: "POST", body: fd });
   const data = await res.json();
@@ -573,34 +636,43 @@ async function handleUnlockClip(samples, sr) {
   enteredPin += String(data.digit);
   if (document.getElementById("verify-speaker").checked) {
     speakerLlrs.push(data.speaker_llr);
+    digitDetails.push(`${data.digit}(${data.speaker_llr >= 0 ? "+" : ""}${data.speaker_llr.toFixed(2)})`);
     lastSpkThreshold = data.speaker_threshold;
+  } else {
+    digitDetails.push(`${data.digit}(m=${data.margin})`);
   }
   renderPinDisplay();
-  let msg = `Detected: ${data.digit} (margin=${data.margin}, ${data.duration_sec}s)`;
+
+  let msg = `DIGIT ${data.digit} // margin=${data.margin} (${data.duration_sec}s)`;
   if (document.getElementById("verify-speaker").checked) {
-    msg += ` | Voice LLR=${data.speaker_llr} (${data.speaker_ok ? "match" : "mismatch"})`;
+    msg += ` // Voice LLR=${data.speaker_llr} (${data.speaker_ok ? "MATCH" : "MISMATCH"})`;
   }
   log.textContent = msg;
 
   if (enteredPin.length >= targetPin.length) {
-    const banner = document.getElementById("status-banner");
     const pinOk = enteredPin === targetPin;
     const spkRequired = document.getElementById("verify-speaker").checked;
     const avgLlr = speakerLlrs.length ? (speakerLlrs.reduce((a, b) => a + b, 0) / speakerLlrs.length) : 0;
     const spkOk = !spkRequired || (avgLlr >= lastSpkThreshold);
+    const summary = digitDetails.join(" · ");
 
     if (pinOk && spkOk) {
-      banner.textContent = "UNLOCKED — ACCESS GRANTED";
-      banner.className = "banner unlocked";
-      stopMic();
+      if (spkRequired) {
+        setBanner("unlocked", `UNLOCKED // WELCOME, ${ownerName.toUpperCase()}`, `LLR ${avgLlr.toFixed(2)} >= ${lastSpkThreshold.toFixed(2)}`);
+        log.textContent = `${summary} -> AVG LLR=${avgLlr.toFixed(2)} (PASS)`;
+      } else {
+        setBanner("unlocked", "UNLOCKED // ACCESS GRANTED", "PIN VERIFIED");
+        log.textContent = `${summary} -> PIN MATCHED`;
+      }
+      if (mode === "unlock") stopMic();
     } else if (pinOk && !spkOk) {
-      banner.textContent = "WRONG VOICE — ACCESS DENIED";
-      banner.className = "banner warn";
-      setTimeout(clearAndLock, 1600);
+      setBanner("wrong", `WRONG VOICE // NOT ${ownerName.toUpperCase()}`, `LLR ${avgLlr.toFixed(2)} < ${lastSpkThreshold.toFixed(2)}`);
+      log.textContent = `DENIED (${ownerName}): ${summary} -> AVG LLR=${avgLlr.toFixed(2)} < ${lastSpkThreshold.toFixed(2)}`;
+      setTimeout(clearAndLock, 2600);
     } else {
-      banner.textContent = "WRONG PIN — TRY AGAIN";
-      banner.className = "banner warn";
-      setTimeout(clearAndLock, 1500);
+      setBanner("wrong", "WRONG PIN // TRY AGAIN", `ENTERED ${enteredPin}`);
+      log.textContent = `${summary} -> WRONG PIN`;
+      setTimeout(clearAndLock, 1800);
     }
   }
 }
@@ -617,20 +689,13 @@ async function handleEnrollClip(samples, sr) {
   const data = await res.json();
   const log = document.getElementById("enroll-log");
 
-  if (!data.saved) {
-    log.textContent = data.reason || "Clip rejected.";
-    return;
-  }
+  if (!data.saved) { log.textContent = data.reason || "Clip rejected."; return; }
 
   enrolledData = data.enrolled;
-  log.textContent = `Saved digit ${data.digit} for '${data.speaker}' (${data.duration_sec}s → ${data.split}).`;
-  if (document.getElementById("auto-advance").checked) {
-    selectedDigit = (selectedDigit + 1) % 10;
-  }
+  log.textContent = `Saved digit ${data.digit} for '${data.speaker}' (${data.duration_sec}s -> ${data.split}).`;
+  if (document.getElementById("auto-advance").checked) selectedDigit = (selectedDigit + 1) % 10;
   renderDigitGrid();
-  if (mode === "enroll") {
-    log.textContent += ` Speak digit ${selectedDigit} next (or click Stop).`;
-  }
+  if (mode === "enroll") log.textContent += ` Speak digit ${selectedDigit} next (or click Stop).`;
 }
 
 async function clearSpeaker() {
@@ -644,7 +709,7 @@ async function trainModels() {
   const btn = document.getElementById("train-btn");
   const log = document.getElementById("train-log");
   btn.disabled = true;
-  log.textContent = "Training DTW, GMM, HMM, and Speaker Verifier... please wait.";
+  log.textContent = "Training DTW, GMM, HMM, and Speaker Verifiers... please wait.";
   try {
     const res = await fetch("/api/train", {
       method: "POST",
@@ -660,10 +725,11 @@ async function trainModels() {
     tbody.innerHTML = "";
     (data.metrics || []).forEach(m => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${m.model}</td><td>${(m.accuracy * 100).toFixed(1)}%</td><td>${m.correct} / ${m.total}</td>`;
+      tr.className = "border-b border-neutral-300";
+      tr.innerHTML = `<td class="p-2">${m.model}</td><td class="p-2 font-bold">${(m.accuracy * 100).toFixed(1)}%</td><td class="p-2">${m.correct} / ${m.total}</td>`;
       tbody.appendChild(tr);
     });
-    tbl.style.display = "table";
+    tbl.classList.remove("hidden");
     log.textContent = `Training complete on ${data.train_dir}` +
       (data.speaker_owner ? ` | Speaker 2FA trained for '${data.speaker_owner}'.` : ".");
     await refreshStatus();
@@ -673,35 +739,40 @@ async function trainModels() {
 }
 
 function renderPinDisplay() {
-  const slots = [];
-  for (let i = 0; i < targetPin.length; i++) slots.push(i < enteredPin.length ? enteredPin[i] : "_");
-  document.getElementById("pin-display").textContent = slots.join(" ");
+  const container = document.getElementById("pin-display");
+  container.style.gridTemplateColumns = `repeat(${targetPin.length}, minmax(0, 1fr))`;
+  container.innerHTML = "";
+  for (let i = 0; i < targetPin.length; i++) {
+    const cell = document.createElement("div");
+    const ch = i < enteredPin.length ? enteredPin[i] : "_";
+    cell.className = "pin-cell h-16 flex items-center justify-center font-mono text-3xl font-black " +
+      (i < enteredPin.length ? "text-[#111111]" : "text-neutral-300");
+    cell.textContent = ch;
+    container.appendChild(cell);
+  }
 }
 
 function backspacePin() {
   if (enteredPin.length > 0) {
     enteredPin = enteredPin.slice(0, -1);
     speakerLlrs.pop();
+    digitDetails.pop();
     renderPinDisplay();
-    document.getElementById("status-banner").textContent = "LOCKED";
-    document.getElementById("status-banner").className = "banner locked";
+    setBanner("locked", "LOCKED // AWAITING PIN", "SPEAK DIGITS 0–9");
   }
 }
 
 function clearAndLock() {
   enteredPin = "";
   speakerLlrs = [];
+  digitDetails = [];
   renderPinDisplay();
-  document.getElementById("status-banner").textContent = "LOCKED";
-  document.getElementById("status-banner").className = "banner locked";
+  setBanner("locked", "LOCKED // AWAITING PIN", "SPEAK DIGITS 0–9");
 }
 
 function setTargetPin() {
   const val = document.getElementById("target-pin-input").value.trim();
-  if (!/^\d{1,8}$/.test(val)) {
-    alert("PIN must be 1 to 8 digits (0-9).");
-    return;
-  }
+  if (!/^\d{1,8}$/.test(val)) { alert("PIN must be 1 to 8 digits (0-9)."); return; }
   targetPin = val;
   clearAndLock();
   document.getElementById("unlock-log").textContent = `Target PIN set (${targetPin.length} digits).`;

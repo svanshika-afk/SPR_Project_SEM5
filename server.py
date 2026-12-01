@@ -57,12 +57,13 @@ state = {
     "models": {},
     "thresholds": {},
     "speaker_verifier": None,
+    "speaker_verifiers": {},
     "cmvn": False,
 }
 
 
 def reload_models():
-    """Load all available trained models, score thresholds, and speaker verifier from ./models/."""
+    """Load all available trained models, score thresholds, and speaker verifiers from ./models/."""
     loaded = {}
     for name, (path, _, _) in MODEL_SPECS.items():
         if os.path.isfile(path):
@@ -78,15 +79,19 @@ def reload_models():
     spk_path = "./models/speaker_verifier.joblib"
     state["speaker_verifier"] = load_models(spk_path) if os.path.isfile(spk_path) else None
 
+    spks_path = "./models/speaker_verifiers.joblib"
+    state["speaker_verifiers"] = load_models(spks_path) if os.path.isfile(spks_path) else {}
+    if state["speaker_verifier"] and state["speaker_verifier"]["owner"] not in state["speaker_verifiers"]:
+        state["speaker_verifiers"][state["speaker_verifier"]["owner"]] = state["speaker_verifier"]
+
     cfg_path = "./models/train_config.joblib"
     cfg = load_models(cfg_path) if os.path.isfile(cfg_path) else {}
     state["cmvn"] = bool(cfg.get("cmvn", False))
     logger.info(
-        "Models loaded: %s | cmvn=%s | speaker_owner=%s (thresh=%.3f)",
+        "Models loaded: %s | cmvn=%s | speaker_owners=%s",
         list(state["models"].keys()),
         state["cmvn"],
-        state["speaker_verifier"]["owner"] if state["speaker_verifier"] else None,
-        state["speaker_verifier"]["threshold"] if state["speaker_verifier"] else 0.0,
+        list(state["speaker_verifiers"].keys()),
     )
 
 
@@ -132,6 +137,7 @@ def get_status():
     return {
         "models": list(state["models"].keys()),
         "speaker_owner": verifier["owner"] if verifier else None,
+        "speaker_owners": list(state["speaker_verifiers"].keys()),
         "enrolled": _get_enrolled_counts(),
     }
 
@@ -235,6 +241,7 @@ async def predict_clip(
     model: str = Form("HMM (hmmlearn)"),
     reject_unclear: bool = Form(True),
     verify_spk: bool = Form(False),
+    owner: Optional[str] = Form(None),
 ):
     if model not in state["models"]:
         raise HTTPException(status_code=400, detail=f"Model '{model}' is not loaded.")
@@ -289,10 +296,13 @@ async def predict_clip(
 
     # Optional two-factor GMM-UBM speaker verification (uses CMVN to remove mic/channel bias)
     spk_ok, spk_llr, spk_thresh = True, 0.0, 0.0
-    if verify_spk and state["speaker_verifier"] is not None:
-        spk_cmvn = state["speaker_verifier"].get("cmvn", False)
+    active_verifier = (
+        state["speaker_verifiers"].get(owner) if owner else None
+    ) or state["speaker_verifier"]
+    if verify_spk and active_verifier is not None:
+        spk_cmvn = active_verifier.get("cmvn", False)
         spk_feats = feats if spk_cmvn == state["cmvn"] else mfcc_from_array(trimmed, SAMPLE_RATE, delta=2, cmvn=spk_cmvn)
-        spk_ok, spk_llr, spk_thresh = verify_speaker(state["speaker_verifier"], spk_feats)
+        spk_ok, spk_llr, spk_thresh = verify_speaker(active_verifier, spk_feats)
 
     logger.info(
         "Predict accepted: model=%s digit=%d margin=%.2f dur=%.2fs verify_spk=%s spk_llr=%.3f spk_thresh=%.3f spk_ok=%s",
