@@ -9,6 +9,7 @@ Serves the Web UI and provides endpoints for:
 - /api/predict : classify spoken digit + OOV/margin rejection + speaker verification
 """
 import io
+import logging
 import os
 import shutil
 from typing import Optional
@@ -29,6 +30,12 @@ from speaker_id import verify_speaker
 from train_all import train_all_models
 from utils import load_models, mfcc_from_array, trim_silence
 
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logger = logging.getLogger("spr.server")
 
 SAMPLE_RATE = 22050
 MIN_CLIP_SEC = 0.16
@@ -74,6 +81,13 @@ def reload_models():
     cfg_path = "./models/train_config.joblib"
     cfg = load_models(cfg_path) if os.path.isfile(cfg_path) else {}
     state["cmvn"] = bool(cfg.get("cmvn", False))
+    logger.info(
+        "Models loaded: %s | cmvn=%s | speaker_owner=%s (thresh=%.3f)",
+        list(state["models"].keys()),
+        state["cmvn"],
+        state["speaker_verifier"]["owner"] if state["speaker_verifier"] else None,
+        state["speaker_verifier"]["threshold"] if state["speaker_verifier"] else 0.0,
+    )
 
 
 reload_models()
@@ -142,11 +156,13 @@ async def enroll_clip(
     dur = len(trimmed) / float(SAMPLE_RATE)
     raw_peak = float(np.max(np.abs(y))) if y.size else 0.0
     if not is_valid:
+        logger.warning("Enroll rejected: speaker=%s digit=%d peak=%.4f dur=%.2fs", speaker_clean, digit, raw_peak, dur)
         return {
             "saved": False,
             "reason": f"Too quiet or too short (peak={raw_peak:.4f}, trimmed={dur:.2f}s) — check mic selection or speak louder.",
         }
     if dur > MAX_CLIP_SEC:
+        logger.warning("Enroll rejected (too long): speaker=%s digit=%d dur=%.2fs", speaker_clean, digit, dur)
         return {"saved": False, "reason": f"Clip too long ({dur:.2f}s) — speak only one digit."}
 
     raw_dir = os.path.join("./my_records", speaker_clean, f"digit_{digit}")
@@ -167,6 +183,7 @@ async def enroll_clip(
     split = "test" if (total % 5 == 0) else "train"
     target_dir = test_dir if split == "test" else train_dir
     sf.write(os.path.join(target_dir, f"{speaker_clean}_{idx}_{digit}.wav"), trimmed, SAMPLE_RATE)
+    logger.info("Enrolled clip: speaker=%s digit=%d split=%s dur=%.2fs peak=%.3f", speaker_clean, digit, split, dur, raw_peak)
 
     return {
         "saved": True,
@@ -231,8 +248,10 @@ async def predict_clip(
     trimmed, is_valid = trim_silence(y, SAMPLE_RATE, top_db=25, min_duration=MIN_CLIP_SEC)
     dur = len(trimmed) / float(SAMPLE_RATE)
     if not is_valid:
+        logger.info("Predict ignored (short/quiet): model=%s dur=%.2fs", model, dur)
         return {"accepted": False, "reason": "Ignored short or quiet sound.", "duration_sec": round(dur, 2)}
     if dur > MAX_CLIP_SEC:
+        logger.info("Predict rejected (too long): model=%s dur=%.2fs", model, dur)
         return {"accepted": False, "reason": f"Too long ({dur:.2f}s) — please pause between digits.", "duration_sec": round(dur, 2)}
 
     _, predict_fn, min_margin = MODEL_SPECS[model]
@@ -241,6 +260,7 @@ async def predict_clip(
 
     # Rejection gate 1: margin between top-1 and top-2
     if reject_unclear and margin < min_margin:
+        logger.info("Predict rejected (low margin): model=%s closest=%d margin=%.2f < %.2f", model, digit, margin, min_margin)
         return {
             "accepted": False,
             "reason": f"Unclear speech (closest: {digit}, margin={margin:.2f} < {min_margin:.2f}).",
@@ -255,6 +275,10 @@ async def predict_clip(
         raw_best = float(scores[digit])
         norm_score = raw_best if model.startswith("DTW") else raw_best / max(len(feats), 1)
         if norm_score < model_thresholds[digit]:
+            logger.info(
+                "Predict rejected (OOV score): model=%s closest=%d norm_score=%.2f < %.2f",
+                model, digit, norm_score, model_thresholds[digit],
+            )
             return {
                 "accepted": False,
                 "reason": f"Out-of-vocabulary / unclear (score={norm_score:.2f} < {model_thresholds[digit]:.2f}).",
@@ -269,6 +293,11 @@ async def predict_clip(
         spk_cmvn = state["speaker_verifier"].get("cmvn", False)
         spk_feats = feats if spk_cmvn == state["cmvn"] else mfcc_from_array(trimmed, SAMPLE_RATE, delta=2, cmvn=spk_cmvn)
         spk_ok, spk_llr, spk_thresh = verify_speaker(state["speaker_verifier"], spk_feats)
+
+    logger.info(
+        "Predict accepted: model=%s digit=%d margin=%.2f dur=%.2fs verify_spk=%s spk_llr=%.3f spk_thresh=%.3f spk_ok=%s",
+        model, digit, margin, dur, verify_spk, spk_llr, spk_thresh, spk_ok,
+    )
 
     return {
         "accepted": True,

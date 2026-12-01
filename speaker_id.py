@@ -7,10 +7,13 @@ then MAP-adapts an owner-specific GMM for two-factor voice authentication
 (PIN digits + speaker identity).
 """
 import copy
+import logging
 import os
 import numpy as np
 from sklearn.mixture import GaussianMixture
 from utils import mfcc
+
+logger = logging.getLogger("spr.speaker_id")
 
 
 def collect_speaker_features(records_root, cmvn=False):
@@ -68,7 +71,7 @@ def map_adapt_ubm(ubm, owner_X, relevance_factor=16.0):
     return adapted
 
 
-def train_speaker_verifier(owner_name, my_records_dir="./my_records", background_dir="./processed_train_records", n_components=24, cmvn=True):
+def train_speaker_verifier(owner_name, my_records_dir="./my_records", background_dir="./processed_train_records", n_components=32, cmvn=True):
     """
     Train UBM + MAP-adapted owner GMM (always uses CMVN by default to remove microphone/channel bias).
     Returns a dict with {'owner': owner_name, 'ubm': ubm, 'owner_gmm': owner_gmm, 'threshold': float, 'cmvn': bool}
@@ -98,13 +101,19 @@ def train_speaker_verifier(owner_name, my_records_dir="./my_records", background
 
     owner_gmm = map_adapt_ubm(ubm, owner_X, relevance_factor=8.0)
 
-    # Calibrate LLR threshold using owner vs background utterances
+    # Calibrate LLR threshold for 4-digit PIN verification (with 0.35 floor against unseen speakers)
     owner_llrs = [float(owner_gmm.score(s) - ubm.score(s)) for s in owner_seqs]
     if bg_seqs:
-        bg_llrs = [float(owner_gmm.score(s) - ubm.score(s)) for s in bg_seqs[:60]]
-        threshold = 0.5 * (float(np.percentile(owner_llrs, 20)) + float(np.percentile(bg_llrs, 90)))
+        bg_llrs = [float(owner_gmm.score(s) - ubm.score(s)) for s in bg_seqs[:80]]
+        raw_thresh = 0.5 * (float(np.percentile(owner_llrs, 25)) + float(np.percentile(bg_llrs, 95)))
+        threshold = max(0.35, raw_thresh)
     else:
-        threshold = float(np.percentile(owner_llrs, 15)) - 0.3
+        threshold = max(0.35, float(np.percentile(owner_llrs, 20)) - 0.2)
+
+    logger.info(
+        "Trained GMM-UBM for owner='%s' (n_components=%d, cmvn=%s, owner_mean=%.3f, threshold=%.3f)",
+        owner_name, n_components, cmvn, float(np.mean(owner_llrs)), threshold,
+    )
 
     return {
         "owner": owner_name,

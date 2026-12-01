@@ -1,0 +1,11 @@
+services:
+  voice-pin:
+    build: .
+    ports:
+      - "8080:8000"
+    volumes:
+      - ./my_records:/app/my_records
+      - ./my_train_records:/app/my_train_records
+      - ./my_test_records:/app/my_test_records
+      - ./models:/app/models
+

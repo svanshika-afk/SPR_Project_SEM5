@@ -57,7 +57,10 @@ def evaluate(name, models, predict_fn, test_dir, cmvn):
 def train_all_models(train_dir=None, test_dir=None, cmvn=False, owner=None):
     """Programmatic entry point used by both CLI and FastAPI /api/train."""
     if train_dir is None:
-        train_dir = "./my_train_records" if os.path.isdir("./my_train_records") else "./processed_train_records"
+        dirs = ["./processed_train_records"]
+        if os.path.isdir("./my_train_records"):
+            dirs.append("./my_train_records")
+        train_dir = dirs
     if test_dir is None:
         test_dir = "./my_test_records" if os.path.isdir("./my_test_records") else "./processed_test_records"
 

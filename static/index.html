@@ -88,14 +88,23 @@
     <div id="pin-display" class="pin-box">_ _ _ _</div>
 
     <div class="row">
-      <button id="listen-btn" class="primary" style="flex:1" onclick="toggleListening()">Start Listening</button>
+      <label>Mode:
+        <select id="capture-mode" onchange="onCaptureModeChange()">
+          <option value="ptt" selected>Push-to-Talk (Hold Space / Button)</option>
+          <option value="vad">Auto-Listen (VAD)</option>
+        </select>
+      </label>
+      <button id="listen-btn" class="primary" style="flex:1"
+        onmousedown="onPttDown(event)" onmouseup="onPttUp(event)" onmouseleave="onPttUp(event)"
+        ontouchstart="onPttDown(event)" ontouchend="onPttUp(event)"
+        onclick="onListenBtnClick(event)">Hold to Speak Digit (or Spacebar)</button>
       <button onclick="backspacePin()">Backspace</button>
       <button onclick="clearAndLock()">Clear / Lock</button>
     </div>
 
     <div style="font-size:0.82rem; color:var(--muted)">Mic Level</div>
     <div class="meter-wrap"><div id="unlock-meter" class="meter-bar"></div></div>
-    <div id="unlock-log" class="log">Click "Start Listening" to calibrate room noise and speak digits 0–9.</div>
+    <div id="unlock-log" class="log">Hold the blue button (or Spacebar), speak one digit, and release.</div>
 
     <hr style="border:0; border-top:1px solid var(--border); margin:16px 0" />
     <div class="row">
@@ -165,6 +174,9 @@ let speakerLlrs = [];
 let lastSpkThreshold = 0.0;
 let selectedDigit = 0;
 let enrolledData = {};
+let pttRecording = false;
+let pttChunks = [];
+let pttLen = 0;
 
 function switchTab(name) {
   if (mode !== null) stopMic();
@@ -324,6 +336,14 @@ async function startMic(targetMode, meterId, logId) {
       const pct = Math.max(0, Math.min(100, ((db + 55) / 50) * 100));
       document.getElementById(meterId).style.width = pct + "%";
 
+      if (targetMode === "ptt") {
+        if (pttRecording) {
+          pttChunks.push(chunk);
+          pttLen += chunk.length;
+        }
+        return;
+      }
+
       if (vadState.calibrating) {
         vadState.calibDbs.push(db);
         vadState.calibSamples += chunk.length;
@@ -410,7 +430,82 @@ function mergeChunks(chunks, totalLen) {
   return out;
 }
 
+function onCaptureModeChange() {
+  if (mode !== null) stopMic();
+  const isPtt = document.getElementById("capture-mode").value === "ptt";
+  const btn = document.getElementById("listen-btn");
+  btn.textContent = isPtt ? "Hold to Speak Digit (or Spacebar)" : "Start Listening";
+  btn.className = "primary";
+  document.getElementById("unlock-log").textContent = isPtt
+    ? "Hold the blue button (or Spacebar), speak one digit, and release."
+    : "Click \"Start Listening\" to calibrate room noise and speak digits 0–9.";
+}
+
+function onListenBtnClick(ev) {
+  if (document.getElementById("capture-mode").value === "vad") {
+    toggleListening();
+  }
+}
+
+async function onPttDown(ev) {
+  if (document.getElementById("capture-mode").value !== "ptt") return;
+  if (ev) ev.preventDefault();
+  if (pttRecording) return;
+  if (mode !== "ptt") {
+    if (mode !== null) stopMic();
+    await startMic("ptt", "unlock-meter", "unlock-log");
+    if (vadState) vadState.calibrating = false;
+  }
+  pttChunks = [];
+  pttLen = 0;
+  pttRecording = true;
+  const btn = document.getElementById("listen-btn");
+  btn.textContent = "Recording... Release when done";
+  btn.className = "danger";
+  document.getElementById("unlock-log").textContent = "Speak one digit now... (release to classify)";
+}
+
+function onPttUp(ev) {
+  if (document.getElementById("capture-mode").value !== "ptt") return;
+  if (!pttRecording) return;
+  if (ev) ev.preventDefault();
+  pttRecording = false;
+  const btn = document.getElementById("listen-btn");
+  btn.textContent = "Hold to Speak Digit (or Spacebar)";
+  btn.className = "primary";
+  if (pttLen > 0 && vadState) {
+    const merged = mergeChunks(pttChunks, pttLen);
+    pttChunks = [];
+    pttLen = 0;
+    document.getElementById("unlock-log").textContent = "Classifying...";
+    handleUnlockClip(merged, vadState.sr);
+  }
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.code === "Space" && !ev.repeat && document.getElementById("tab-unlock").classList.contains("active")) {
+    const tag = (document.activeElement && document.activeElement.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (document.getElementById("capture-mode").value === "ptt") {
+      onPttDown(ev);
+    }
+  }
+});
+
+document.addEventListener("keyup", (ev) => {
+  if (ev.code === "Space" && document.getElementById("tab-unlock").classList.contains("active")) {
+    const tag = (document.activeElement && document.activeElement.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (document.getElementById("capture-mode").value === "ptt") {
+      onPttUp(ev);
+    }
+  }
+});
+
 function stopMic() {
+  pttRecording = false;
+  pttChunks = [];
+  pttLen = 0;
   // If user clicks Stop & Save during enroll, save captured speech or full un-saved buffer
   if (mode === "enroll" && vadState) {
     if (vadState.inSpeech && vadState.speechLen > 0) {
@@ -426,7 +521,8 @@ function stopMic() {
   if (audioCtx) { audioCtx.close(); audioCtx = null; }
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
   mode = null;
-  document.getElementById("listen-btn").textContent = "Start Listening";
+  const isPtt = document.getElementById("capture-mode").value === "ptt";
+  document.getElementById("listen-btn").textContent = isPtt ? "Hold to Speak Digit (or Spacebar)" : "Start Listening";
   document.getElementById("listen-btn").className = "primary";
   document.getElementById("enroll-btn").textContent = "Record Digit (Auto-Save)";
   document.getElementById("enroll-btn").className = "primary";

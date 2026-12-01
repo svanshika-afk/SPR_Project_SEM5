@@ -1,0 +1,12 @@
+.venv/
+.git/
+__pycache__/
+*.py[cod]
+*.zip
+report/
+Figures/
+CHRIST_Logo.jpg
+main.tex
+mybibliography.bib
+Template_SPR_CIA_III_Submission (2).pdf
+

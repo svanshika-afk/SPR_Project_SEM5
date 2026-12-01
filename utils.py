@@ -66,34 +66,42 @@ def mfcc(wav_path, delta=2, cmvn=True):
 def get_mfcc_sequences(data_dir, delta=2, cmvn=True):
     """
     Load MFCC sequences for digits 0..9 in deterministic sorted order.
-    :param data_dir: directory containing digit_0 .. digit_9 folders
+    :param data_dir: directory path or list/tuple of directory paths containing digit_0 .. digit_9
     :return: dict mapping int digit (0..9) -> list of (T, D) MFCC arrays
     """
-    sequences = {}
-    for i in range(10):
-        digit_dir = os.path.join(data_dir, f"digit_{i}")
-        if not os.path.isdir(digit_dir):
+    dirs = [data_dir] if isinstance(data_dir, str) else list(data_dir)
+    sequences = {i: [] for i in range(10)}
+    for d_root in dirs:
+        if not d_root or not os.path.isdir(d_root):
             continue
-        wav_files = sorted(f for f in os.listdir(digit_dir) if f.lower().endswith('.wav'))
-        sequences[i] = [
-            mfcc(os.path.join(digit_dir, f), delta=delta, cmvn=cmvn)
-            for f in wav_files
-        ]
-    return sequences
+        for i in range(10):
+            digit_dir = os.path.join(d_root, f"digit_{i}")
+            if not os.path.isdir(digit_dir):
+                continue
+            wav_files = sorted(f for f in os.listdir(digit_dir) if f.lower().endswith('.wav'))
+            sequences[i].extend(
+                mfcc(os.path.join(digit_dir, f), delta=delta, cmvn=cmvn)
+                for f in wav_files
+            )
+    return {i: seqs for i, seqs in sequences.items() if seqs}
 
 
 def get_test_files(test_dir):
     """
-    Return sorted list of (file_path, ground_truth_digit_int) from test_dir.
+    Return sorted list of (file_path, ground_truth_digit_int) from test_dir (str or list/tuple of strs).
     """
+    dirs = [test_dir] if isinstance(test_dir, str) else list(test_dir)
     items = []
-    for i in range(10):
-        digit_dir = os.path.join(test_dir, f"digit_{i}")
-        if not os.path.isdir(digit_dir):
+    for d_root in dirs:
+        if not d_root or not os.path.isdir(d_root):
             continue
-        for f in sorted(os.listdir(digit_dir)):
-            if f.lower().endswith('.wav'):
-                items.append((os.path.join(digit_dir, f), i))
+        for i in range(10):
+            digit_dir = os.path.join(d_root, f"digit_{i}")
+            if not os.path.isdir(digit_dir):
+                continue
+            for f in sorted(os.listdir(digit_dir)):
+                if f.lower().endswith('.wav'):
+                    items.append((os.path.join(digit_dir, f), i))
     return items
 
 
